@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PanBrew</title>
+<style>
+:root{
+  --bg:#121212;--panel:#1b1b1d;--panel2:#232326;--line:#2f2f33;--text:#ececec;--muted:#9a9aa2;
+  --accent:#1589FF;--brew:#00A36C;--green:#5ec27a;--amber:#e6a23c;--red:#e2574c;--blue:#5aa9e6;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:#161618}
+.logo{font-weight:700;font-size:18px;letter-spacing:.3px}.logo span{color:var(--brew)}
+.sub{color:var(--muted);font-size:12px}
+.pills{margin-left:auto;display:flex;gap:8px;align-items:center}
+.pill{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:#666}.dot.on{background:var(--green)}.dot.bad{background:var(--red)}
+button{font:inherit;border:1px solid var(--line);background:#2b2b2f;color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer}
+button:hover{background:#34343a}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:#3d9fff}
+button.ghost{background:transparent}
+.icon{padding:6px 10px}
+main{display:grid;grid-template-columns:minmax(440px,1.1fr) minmax(400px,1fr);gap:16px;padding:16px 20px;height:calc(100% - 57px)}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h2{margin:0 0 10px;font-size:13px;display:flex;align-items:center;gap:8px;letter-spacing:.2px}
+.num{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;display:inline-grid;place-items:center;font-size:11px;font-weight:700}
+.right{margin-left:auto}
+.muted{color:var(--muted)}.err{color:var(--red)}.ok{color:var(--green)}.warn{color:var(--amber)}
+.mapcard{flex:1;display:flex;flex-direction:column;min-height:0}
+.maptop{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:#222225;padding:5px 12px}
+.seg button.on{background:var(--accent);color:#fff}
+svg#map{flex:1;width:100%;min-height:380px;display:block;touch-action:none}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tracks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.trk{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px}
+.trk b{font-weight:600}.trk small{color:var(--muted);margin-left:5px;font-family:var(--mono)}
+.trk.bad{border-color:var(--red)}
+.tc{font-family:var(--mono)}
+.presets{display:flex;flex-direction:column;gap:7px}
+.pgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pgroup .gl{width:52px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.chip{padding:4px 10px;border-radius:14px;font-size:12px;background:#26262a}
+.chip.on{background:#103e6b;border-color:var(--accent)}
+.chip .x{margin-left:6px;color:var(--muted)}
+.sliders{display:grid;grid-template-columns:110px 1fr 46px;gap:7px 10px;align-items:center;margin-top:12px}
+.sliders label{color:var(--muted);font-size:12px}
+.sliders output{font-family:var(--mono);text-align:right;font-size:12px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.notes{margin:10px 0 0;padding:0;list-style:none}
+.notes li{font-size:12px;color:var(--amber);padding:3px 0 3px 16px;position:relative}
+.notes li:before{content:"!";position:absolute;left:2px;font-weight:700}
+.notes li.tip{color:var(--muted)}.notes li.tip:before{content:"•"}
+.applyrow{display:flex;gap:10px;align-items:center}
+.applyrow .primary{flex:1;padding:12px;font-size:14px}
+.result{margin-top:10px;font-size:12px;max-height:150px;overflow:auto}
+.result ol{margin:4px 0 0 18px;padding:0}
+.banner{background:#3a2a12;border:1px solid #6b4a17;border-radius:10px;padding:10px 12px;font-size:12px;display:none;gap:10px;align-items:center}
+.banner.show{display:flex}
+.foot{display:flex;gap:8px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:20}
+.modal.show{display:grid}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;width:560px;max-height:86vh;overflow:auto}
+.box h3{margin:0 0 10px}
+.set{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;margin:12px 0}
+.set .h{font-size:11px;color:var(--muted);grid-column:1/-1;margin-top:-6px}
+select{font:inherit;background:#2b2b2f;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="logo">Pan<span>Brew</span></div><div class="sub">Theatre panning for Pro Tools — Sound Brewery</div></div>
+  <div class="pills">
+    <div class="pill" title="Pro Tools"><i class="dot" id="dPT"></i><span id="tPT">Pro Tools…</span></div>
+    <div class="pill" title="macOS permission to click and type in Pro Tools"><i class="dot" id="dAX"></i><span id="tAX">Control…</span></div>
+    <button class="icon ghost" id="bSettings" title="Settings">⚙︎</button>
+    <button class="icon ghost" id="bAbout" title="About PanBrew">ⓘ</button>
+  </div>
+</header>
+<main>
+  <div class="col">
+    <div class="card mapcard">
+      <div class="maptop">
+        <h2 style="margin:0">Theatre</h2>
+        <div class="seg" id="fmt"><button data-f="5.1">5.1</button><button data-f="7.1">7.1</button></div>
+        <span class="muted right" id="posTxt"></span>
+      </div>
+      <svg id="map" viewBox="-40 0 680 660" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="legend">
+        <span><i style="background:var(--green)"></i>seat hears it like the mix position</span>
+        <span><i style="background:var(--amber)"></i>pulled a little</span>
+        <span><i style="background:var(--red)"></i>pulled toward the nearest speaker</span>
+        <span class="muted">Drag the dot · Shift = fine · double-click = centre screen</span>
+      </div>
+    </div>
+  </div>
+  <div class="col" style="overflow:auto">
+    <div class="banner" id="permBanner">
+      <div style="flex:1"><b>Allow PanBrew to control Pro Tools.</b><br>Click <b>Allow control</b>, then in System Settings ▸ Privacy &amp; Security ▸ Accessibility switch <b>PanBrew</b> on. Come back here afterwards.</div>
+      <button class="primary" id="bAllow">Allow control</button>
+    </div>
+    <div class="card">
+      <h2><span class="num">1</span>Select clips in Pro Tools <button class="right icon" id="bRefresh" title="Read the selection again">↻</button></h2>
+      <div id="selInfo" class="muted">Reading Pro Tools…</div>
+      <div class="tracks" id="selTracks"></div>
+    </div>
+    <div class="card">
+      <h2><span class="num">2</span>Choose how it should sound</h2>
+      <div class="presets" id="presets"></div>
+      <div class="sliders">
+        <label>Left ↔ Right</label><input type="range" id="sx" min="-100" max="100" step="1"><output id="ox"></output>
+        <label>Rear ↔ Screen</label><input type="range" id="sy" min="-100" max="100" step="1"><output id="oy"></output>
+        <label>Stereo width</label><input type="range" id="sw" min="0" max="100" step="1"><output id="ow"></output>
+        <label>Centre %</label><input type="range" id="sc" min="0" max="100" step="1"><output id="oc"></output>
+        <label>Front divergence</label><input type="range" id="sdf" min="0" max="100" step="1"><output id="odf"></output>
+        <label>Rear divergence</label><input type="range" id="sdr" min="0" max="100" step="1"><output id="odr"></output>
+        <label>F/R divergence</label><input type="range" id="sdfr" min="0" max="100" step="1"><output id="odfr"></output>
+      </div>
+      <ul class="notes" id="notes"></ul>
+      <div style="margin-top:10px;display:flex;gap:8px"><button id="bSave">Save as my preset…</button></div>
+    </div>
+    <div class="card">
+      <h2><span class="num">3</span>Apply</h2>
+      <div class="applyrow">
+        <button class="primary" id="bApply">Apply to selected clips</button>
+        <button id="bSetOnly" title="Move the panner without writing automation — to audition first">Set panner only</button>
+      </div>
+      <div class="result" id="result"><span class="muted">PanBrew sets each selected track's panner and writes it over your edit selection only (Edit ▸ Automation ▸ Write to All Enabled). Undo in Pro Tools with ⌘Z.</span></div>
+    </div>
+    <div class="foot">
+      <button id="bScan" title="Saves a description of Pro Tools' windows for troubleshooting">Scan Pro Tools</button>
+      <button id="bLogs">Show logs</button>
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="mSettings"><div class="box">
+  <h3>Settings</h3>
+  <div class="set">
+    <span>Switch the Automation window to PAN only while writing (then put it back)</span><input type="checkbox" id="s_manage">
+    <span class="h">Leave on. If off, open Window ▸ Automation and make sure only PAN is lit before you Apply — otherwise volume and sends get written too.</span>
+    <span>Use Preview mode while setting the panner</span><input type="checkbox" id="s_preview">
+    <span class="h">Only needed if your writes come out wrong without it (Pro Tools Ultimate).</span>
+    <span>F/R direction in your panner</span><select id="s_fr"><option value="1">+100 = screen (front)</option><option value="0">+100 = rear</option></select>
+    <span class="h">If "Centre screen" lands on the rear wall in Pro Tools, switch this.</span>
+    <span>Confirm typed values with</span><select id="s_enter"><option value="keypad">Keypad Enter</option><option value="return">Return</option></select>
+    <span>Speed</span><select id="s_speed"><option value="0.08">Normal</option><option value="0.2">Careful (slow Mac / big session)</option><option value="0.4">Very careful</option></select>
+    <span>Close the Output windows PanBrew opened</span><input type="checkbox" id="s_close">
+    <span>Send keystrokes</span><select id="s_target"><option value="hid">Like a real keyboard</option><option value="pid">Straight to Pro Tools</option></select>
+  </div>
+  <div style="display:flex;justify-content:flex-end;gap:8px"><button id="bSetClose" class="primary">Done</button></div>
+</div></div>
+
+<div class="modal" id="mAbout"><div class="box">
+  <h3>PanBrew <span class="muted" id="aVer"></span></h3>
+  <p>Theatre panning for Pro Tools. Created by <b>Karun Prasad</b> · Sound Brewery Studio, Kochi.</p>
+  <p class="muted">How it works: select clips in Pro Tools, pick a position on the theatre map, press Apply. PanBrew opens each selected track's Output window, types the pan values into Pro Tools' surround panner, and uses Edit ▸ Automation ▸ Write to All Enabled with only PAN write-enabled — so the pan changes exactly at your selection's edges. Works with mono and stereo tracks feeding a 5.1 or 7.1 output. Seat colours are an approximate guide based on speaker distance and arrival time.</p>
+  <p class="muted">First time: In Pro Tools turn on View ▸ Edit Window Views ▸ I/O so PanBrew can find each track's Output window button.</p>
+  <div style="display:flex;justify-content:flex-end"><button id="bAboutClose" class="primary">Close</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const api=(p,b)=>fetch(p,b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));if(!r.ok&&j.ok===undefined)j.ok=false;return j});
+let S={x:0,y:100,width:0,center:100,div_front:100,div_rear:100,div_fr:100};
+let FMT='5.1', PRESETS=[], MINE=[], activePreset=null, SEL=null, SETTINGS={};
+
+// ---------------- geometry
+const RX0=70,RX1=530,SCREEN=78,REAR=610;          // room box in svg units
+const px=x=>300+x*(RX1-RX0)/200;
+const py=y=>SCREEN+18+(100-y)/200*(REAR-SCREEN-18);
+const ux=X=>Math.max(-100,Math.min(100,(X-300)*200/(RX1-RX0)));
+const uy=Y=>Math.max(-100,Math.min(100,100-(Y-SCREEN-18)*200/(REAR-SCREEN-18)));
+
+function speakers(){
+  // name, pan-space position (for gains), and physical points in the room
+  const f=[['L',-100,100,[[px(-100),SCREEN-14]]],['C',0,100,[[px(0),SCREEN-14]]],['R',100,100,[[px(100),SCREEN-14]]]];
+  const wall=(x,y0,y1,n)=>Array.from({length:n},(_,i)=>[x,y0+(y1-y0)*i/(n-1)]);
+  const rear=(x0,x1,n)=>Array.from({length:n},(_,i)=>[x0+(x1-x0)*i/(n-1),REAR+12]);
+  if(FMT==='5.1') return f.concat([
+    ['Ls',-100,-100,wall(RX0-12,300,REAR,5).concat(rear(RX0+30,250,3))],
+    ['Rs',100,-100,wall(RX1+12,300,REAR,5).concat(rear(350,RX1-30,3))]]);
+  return f.concat([
+    ['Lss',-100,0,wall(RX0-12,240,420,4)],['Rss',100,0,wall(RX1+12,240,420,4)],
+    ['Lsr',-100,-100,wall(RX0-12,470,REAR,3).concat(rear(RX0+30,250,3))],
+    ['Rsr',100,-100,wall(RX1+12,470,REAR,3).concat(rear(350,RX1-30,3))]]);
+}
+
+// approximate speaker gains for one source position (Pro Tools style: interpolate between neighbours,
+// lower divergence spreads further, Centre % moves centre energy to L/R)
+function gainsFor(x,y,s){
+  const sp=speakers(), w={};
+  const sxF=100+(100-s.div_front)*1.6, sxR=100+(100-s.div_rear)*1.6;
+  const sy=(FMT==='5.1'?200:100)+(100-s.div_fr)*2;
+  let tot=0;
+  for(const [n,X,Y] of sp){
+    const sx=Y>50?sxF:sxR;
+    const v=Math.max(0,1-Math.abs(x-X)/sx)*Math.max(0,1-Math.abs(y-Y)/sy);
+    w[n]=v;tot+=v;
+  }
+  const c=s.center/100;
+  if(w.C!==undefined){const moved=w.C*(1-c);w.C*=c;w.L+=moved/2;w.R+=moved/2;}
+  const sum=Object.values(w).reduce((a,b)=>a+b,0)||1;
+  for(const k in w) w[k]=Math.sqrt(w[k]/sum);
+  return w;
+}
+function sources(){
+  const stereo=(SEL&&SEL.tracks&&SEL.tracks.some(t=>t.channels>=2))||S.width>0;
+  if(!stereo||S.width===0) return [[S.x,S.y]];
+  let a=S.x-S.width,b=S.x+S.width;
+  if(a<-100){a=-100;b=Math.min(100,-100+2*S.width)}
+  if(b>100){b=100;a=Math.max(-100,100-2*S.width)}
+  return [[a,S.y],[b,S.y]];
+}
+function totalGains(){
+  const out={};
+  for(const [x,y] of sources()){const g=gainsFor(x,y,S);for(const k in g) out[k]=(out[k]||0)+g[k]*g[k];}
+  const sum=Object.values(out).reduce((a,b)=>a+b,0)||1;
+  for(const k in out) out[k]=Math.sqrt(out[k]/sum);
+  return out;
+}
+function perceived(sx,sy,g,sp){
+  // where a seat hears the sound: louder and earlier speakers win (precedence effect, ~5 ms window)
+  let pts=[],tmin=1e9;
+  for(const [n,,,phys] of sp){
+    const gi=g[n]||0; if(gi<0.02) continue;
+    const share=gi/Math.sqrt(phys.length);
+    for(const [X,Y] of phys){const d=Math.hypot(X-sx,Y-sy)*0.035;const t=d/343;tmin=Math.min(tmin,t);pts.push([X,Y,share/Math.max(d,1),t]);}
+  }
+  let W=0,mx=0,my=0;
+  for(const [X,Y,a,t] of pts){const w=a*a*(0.3+0.7*Math.exp(-(t-tmin)/0.004));W+=w;mx+=X*w;my+=Y*w;}
+  return W?[mx/W,my/W]:null;
+}
+// colour = how far a seat's image drifts from what the mix position (centre, 2/3 back) hears
+function seatColour(sx,sy,g,sp,ref){
+  const p=perceived(sx,sy,g,sp); if(!p||!ref) return '#444';
+  const err=Math.hypot(p[0]-ref[0],p[1]-ref[1]);
+  return err<70?'var(--green)':err<140?'var(--amber)':'var(--red)';
+}
+const MIX=[300,SCREEN+0.62*(REAR-SCREEN)];
+function draw(){
+  const svg=$('map'), sp=speakers(), g=totalGains();
+  let h='';
+  h+=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#1589FF" stop-opacity=".55"/><stop offset="1" stop-color="#1589FF" stop-opacity="0"/></radialGradient></defs>`;
+  h+=`<rect x="${RX0}" y="${SCREEN}" width="${RX1-RX0}" height="${REAR-SCREEN}" rx="6" fill="#18181a" stroke="#333"/>`;
+  h+=`<rect x="${RX0+40}" y="${SCREEN-4}" width="${RX1-RX0-80}" height="7" rx="2" fill="#d8d8dc"/>`;
+  h+=`<text x="300" y="${SCREEN+22}" fill="#777" font-size="11" text-anchor="middle">SCREEN</text>`;
+  const srcs=sources();
+  const target=perceived(MIX[0],MIX[1],g,sp);
+  // seats
+  const rows=9,cols=12;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const sx=RX0+55+c*(RX1-RX0-110)/(cols-1), sy=SCREEN+150+r*(REAR-SCREEN-200)/(rows-1);
+    if(c===5||c===6){if(r===rows-1)continue}
+    h+=`<rect x="${sx-8}" y="${sy-6}" width="16" height="12" rx="3" fill="${seatColour(sx,sy,g,sp,target)}" opacity=".55"/>`;
+  }
+  // speakers
+  for(const [n,,,phys] of sp){
+    const gi=g[n]||0, lit=Math.min(1,gi*1.25);
+    for(const [X,Y] of phys){
+      h+=`<rect x="${X-7}" y="${Y-7}" width="14" height="14" rx="3" fill="rgba(21,137,255,${0.12+lit*0.88})" stroke="#555"/>`;
+    }
+    const [X,Y]=phys[0];
+    const lx=X<RX0?X-14:X>RX1?X+14:X, ly=Y<SCREEN?Y-14:Y>REAR?Y+22:Y-12;
+    h+=`<text x="${lx}" y="${ly}" fill="${gi>0.05?'#cfe6ff':'#666'}" font-size="11" text-anchor="${X<RX0?'end':X>RX1?'start':'middle'}" font-weight="600">${n} ${gi>0.05?Math.round(20*Math.log10(gi))+'dB':''}</text>`;
+  }
+  // source(s)
+  const spread=20+(200-S.div_front-S.div_fr)*0.55;
+  for(const [x,y] of srcs) h+=`<circle cx="${px(x)}" cy="${py(y)}" r="${spread}" fill="url(#glow)"/>`;
+  if(srcs.length===2) h+=`<line x1="${px(srcs[0][0])}" y1="${py(srcs[0][1])}" x2="${px(srcs[1][0])}" y2="${py(srcs[1][1])}" stroke="#1589FF" stroke-dasharray="4 4"/>`;
+  srcs.forEach(([x,y],i)=>{h+=`<circle cx="${px(x)}" cy="${py(y)}" r="9" fill="#1589FF" stroke="#fff" stroke-width="2"/>`;if(srcs.length===2)h+=`<text x="${px(x)}" y="${py(y)+4}" font-size="9" fill="#fff" text-anchor="middle" font-weight="700">${i?'R':'L'}</text>`;});
+  h+=`<g opacity=".8"><circle cx="${MIX[0]}" cy="${MIX[1]+34}" r="4" fill="none" stroke="#bbb"/><text x="${MIX[0]+8}" y="${MIX[1]+38}" fill="#999" font-size="9">mix position</text></g>`;
+  if(srcs.length===2) h+=`<circle id="handle" cx="${px(S.x)}" cy="${py(S.y)}" r="5" fill="#fff"/>`;
+  svg.innerHTML=h;
+  $('posTxt').textContent=`Front ${Math.round(S.x)} · F/R ${Math.round(S.y)}`+(S.width?` · width ${Math.round(S.width)}`:'');
+}
+
+// ---------------- controls
+const sl=[['sx','x','ox'],['sy','y','oy'],['sw','width','ow'],['sc','center','oc'],['sdf','div_front','odf'],['sdr','div_rear','odr'],['sdfr','div_fr','odfr']];
+function syncSliders(){for(const [i,k,o] of sl){$(i).value=S[k];$(o).textContent=Math.round(S[k])+(k==='center'?'%':'');}}
+for(const [i,k] of sl) $(i).addEventListener('input',e=>{S[k]=+e.target.value;activePreset=null;changed();});
+let notesT=null;
+function changed(){syncSliders();draw();renderPresets();clearTimeout(notesT);notesT=setTimeout(updateNotes,150);}
+async function updateNotes(){
+  const r=await api('/api/notes',{settings:S,format:FMT});
+  const tip=activePreset&&activePreset.tip?`<li class="tip">${activePreset.tip}</li>`:'';
+  $('notes').innerHTML=tip+(r.notes||[]).map(n=>`<li>${n}</li>`).join('');
+}
+// drag
+(function(){
+  const svg=$('map');let drag=false;
+  const toSvg=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
+  let last=null;
+  svg.addEventListener('pointerdown',e=>{drag=true;svg.setPointerCapture(e.pointerId);last=toSvg(e);move(e,true)});
+  svg.addEventListener('pointermove',e=>{if(drag)move(e)});
+  svg.addEventListener('pointerup',()=>drag=false);
+  svg.addEventListener('dblclick',()=>{S.x=0;S.y=100;activePreset=null;changed()});
+  function move(e,first){
+    const p=toSvg(e);
+    if(e.shiftKey&&!first&&last){S.x=Math.max(-100,Math.min(100,S.x+ux(p.x)/10-ux(last.x)/10));S.y=Math.max(-100,Math.min(100,S.y+uy(p.y)/10-uy(last.y)/10));}
+    else{S.x=Math.round(ux(p.x));S.y=Math.round(uy(p.y));}
+    last=p;activePreset=null;changed();
+  }
+})();
+// presets
+function renderPresets(){
+  const groups={};
+  for(const p of PRESETS.concat(MINE)) (groups[p.group]=groups[p.group]||[]).push(p);
+  let h='';
+  for(const g in groups){
+    h+=`<div class="pgroup"><span class="gl">${g}</span>`+groups[g].map(p=>`<button class="chip${activePreset&&activePreset.id===p.id?' on':''}" data-id="${p.id}" title="${(p.tip||'').replace(/"/g,'&quot;')}">${p.name}${p.group==='Mine'?'<span class="x" data-del="'+p.id+'">✕</span>':''}</button>`).join('')+'</div>';
+  }
+  $('presets').innerHTML=h;
+}
+$('presets').addEventListener('click',async e=>{
+  const del=e.target.dataset.del;
+  if(del){e.stopPropagation();MINE=await api('/api/presets',{delete:del});renderPresets();return;}
+  const b=e.target.closest('.chip');if(!b)return;
+  const p=PRESETS.concat(MINE).find(p=>p.id===b.dataset.id);if(!p)return;
+  for(const k of Object.keys(S)) if(p[k]!==undefined) S[k]=+p[k];
+  activePreset=p;changed();
+});
+$('bSave').onclick=async()=>{const name=prompt('Name for this preset:','My pan');if(!name)return;MINE=await api('/api/presets',{preset:Object.assign({name},S)});renderPresets();};
+$('fmt').addEventListener('click',e=>{const f=e.target.dataset.f;if(!f)return;FMT=f;[...$('fmt').children].forEach(b=>b.classList.toggle('on',b.dataset.f===f));api('/api/settings',{format:f});changed();});
+
+// ---------------- Pro Tools selection + status
+async function refreshSel(){
+  const r=await api('/api/selection');SEL=r;
+  if(!r.ok){$('selInfo').innerHTML=`<span class="err">${r.error||'Pro Tools not reachable'}</span>`;$('selTracks').innerHTML='';$('dPT').className='dot bad';$('tPT').textContent='Pro Tools: not linked';draw();return;}
+  $('dPT').className='dot on';$('tPT').textContent=r.session;
+  const n=r.tracks.length;
+  $('selInfo').innerHTML=n?`<b>${n}</b> track${n>1?'s':''} selected`+(r.in?` · <span class="tc">${r.in} → ${r.out}</span>`:''):'<span class="warn">No tracks selected — click or drag across clips in Pro Tools.</span>';
+  $('selTracks').innerHTML=r.tracks.map(t=>`<span class="trk${t.channels>2?' bad':''}" title="${t.channels>2?'PanBrew pans mono and stereo tracks':''}"><b>${t.name}</b><small>${t.format}</small></span>`).join('');
+  draw();
+}
+async function refreshStatus(){
+  const r=await api('/api/status');
+  $('aVer').textContent='v'+r.version+' ('+r.build+')';
+  $('dAX').className='dot '+(r.trusted?'on':'bad');$('tAX').textContent=r.trusted?'Control allowed':'Control not allowed';
+  $('permBanner').classList.toggle('show',r.mac&&!r.trusted);
+  return r;
+}
+$('bRefresh').onclick=refreshSel;
+$('bAllow').onclick=async()=>{await api('/api/allow',{});setTimeout(refreshStatus,1500)};
+window.addEventListener('focus',()=>{refreshStatus();refreshSel();});
+setInterval(()=>{if(document.hasFocus())refreshSel()},4000);
+
+// ---------------- apply
+async function doApply(write){
+  const btn=write?$('bApply'):$('bSetOnly');const label=btn.textContent;
+  $('bApply').disabled=$('bSetOnly').disabled=true;btn.innerHTML='<span class="spin"></span>Working in Pro Tools…';
+  $('result').innerHTML='<span class="muted">Don\'t touch the mouse or keyboard until PanBrew comes back to the front.</span>';
+  try{
+    const r=await api('/api/apply',{settings:S,write});
+    if(!r.ok){$('result').innerHTML=`<span class="err">${r.error}</span>`;return;}
+    const warn=r.tracks.flatMap(t=>t.warnings.map(w=>`${t.name}: ${w}`));
+    $('result').innerHTML=`<span class="ok">✓ ${write?'Pan written over the selection on':'Panner set on'} ${r.tracks.map(t=>t.name).join(', ')}.</span>`+
+      (warn.length?`<div class="warn">Please check: ${warn.join(' · ')}</div>`:'')+
+      `<ol>${r.steps.map(s=>`<li class="muted">${s}</li>`).join('')}</ol>`;
+  }catch(e){$('result').innerHTML=`<span class="err">${e}</span>`}
+  finally{$('bApply').disabled=$('bSetOnly').disabled=false;btn.textContent=label;refreshSel();}
+}
+$('bApply').onclick=()=>doApply(true);
+$('bSetOnly').onclick=()=>doApply(false);
+document.addEventListener('keydown',e=>{if(e.metaKey&&e.key==='Enter'){e.preventDefault();doApply(true);}});
+
+// ---------------- tools, settings, about
+$('bScan').onclick=async()=>{const r=await api('/api/scan',{});$('result').innerHTML=r.ok?`<span class="ok">Scan saved (${r.lines} lines): ${r.path}. Attach this file when you report a problem.</span>`:`<span class="err">${r.error}</span>`;};
+$('bLogs').onclick=()=>api('/api/logs',{});
+$('bAbout').onclick=()=>$('mAbout').classList.add('show');
+$('bAboutClose').onclick=()=>$('mAbout').classList.remove('show');
+$('bSettings').onclick=()=>{
+  $('s_manage').checked=SETTINGS.manage_automation_window;$('s_preview').checked=SETTINGS.use_preview;
+  $('s_fr').value=SETTINGS.fr_front_positive?'1':'0';$('s_enter').value=SETTINGS.enter_key;
+  $('s_speed').value=String(SETTINGS.step_delay);$('s_close').checked=SETTINGS.close_output_windows;$('s_target').value=SETTINGS.event_target;
+  $('mSettings').classList.add('show');
+};
+$('bSetClose').onclick=async()=>{
+  SETTINGS=await api('/api/settings',{manage_automation_window:$('s_manage').checked,use_preview:$('s_preview').checked,
+    fr_front_positive:$('s_fr').value==='1',enter_key:$('s_enter').value,step_delay:+$('s_speed').value,
+    close_output_windows:$('s_close').checked,event_target:$('s_target').value});
+  $('mSettings').classList.remove('show');
+};
+
+(async()=>{
+  const r=await refreshStatus();
+  PRESETS=r.presets||[];MINE=r.my_presets||[];SETTINGS=r.settings||{};
+  FMT=SETTINGS.format||'5.1';[...$('fmt').children].forEach(b=>b.classList.toggle('on',b.dataset.f===FMT));
+  const p=PRESETS.find(p=>p.id==='music_bloom');if(p){for(const k of Object.keys(S)) if(p[k]!==undefined) S[k]=+p[k];activePreset=p;}
+  changed();refreshSel();
+})();
+</script>
+</body>
+</html>

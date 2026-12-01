@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+dmg/
+*.spec
+*.dmg
+.DS_Store
+license-server/node_modules/
+license-server/.wrangler/
+license-server/.dev.vars
+license-server/deploy.log

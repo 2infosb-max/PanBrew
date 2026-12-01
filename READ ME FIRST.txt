@@ -1,0 +1,37 @@
+PanBrew — theatre panning for Pro Tools
+Created by Karun Prasad · Sound Brewery Studio, Kochi
+
+INSTALL
+1. Drag PanBrew into the Applications folder.
+2. Eject the PanBrew disk.
+3. Open Applications and double-click PanBrew.
+   If macOS says it can't verify PanBrew: open System Settings ▸ Privacy & Security,
+   scroll down and click "Open Anyway" next to PanBrew. (Only needed once.)
+
+ALLOW PANBREW TO CONTROL PRO TOOLS (once — and again after each PanBrew update)
+1. In PanBrew click "Allow control".
+2. System Settings opens at Privacy & Security ▸ Accessibility.
+3. Switch PanBrew ON. (After an update: select the old PanBrew in that list, click "–",
+   then switch the new one on.)
+4. Go back to PanBrew. The top-right light turns green.
+5. The first time PanBrew reads Pro Tools, Pro Tools may ask to allow PanBrew: click Allow.
+
+IN PRO TOOLS (once)
+- View ▸ Edit Window Views ▸ I/O must be ticked, so PanBrew can open each track's Output window.
+- Your tracks must feed a 5.1 or 7.1 output path. Mono and stereo tracks are supported.
+
+USING IT
+1. In Pro Tools, click a clip (or drag across clips) on one or more tracks.
+2. In PanBrew, drag the dot on the theatre map or click a preset.
+   Seat colours show how each seat will hear it compared with the mix position.
+3. Click "Apply to selected clips". Don't touch the mouse or keyboard until PanBrew
+   comes back to the front (a second or two per track).
+4. Pro Tools now has pan automation over exactly that selection. ⌘Z in Pro Tools undoes it.
+
+"Set panner only" moves the panner without writing automation, so you can listen first.
+
+IF SOMETHING GOES WRONG
+- Click "Scan Pro Tools" (with a track's Output window open) and "Show logs",
+  then send PanBrew-scan.txt and PanBrew.log.
+- If "Centre screen" ends up on the rear wall: Settings ▸ F/R direction ▸ "+100 = rear".
+- On a slow Mac or a big session: Settings ▸ Speed ▸ Careful.

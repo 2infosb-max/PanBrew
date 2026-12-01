@@ -1,0 +1,7 @@
+flask>=3
+py-ptsl==601.1.0
+grpcio==1.76.0
+protobuf>=6.31.1,<6.32
+pyobjc-framework-ApplicationServices>=10; sys_platform == "darwin"
+pyobjc-framework-Quartz>=10; sys_platform == "darwin"
+pyobjc-framework-Cocoa>=10; sys_platform == "darwin"
