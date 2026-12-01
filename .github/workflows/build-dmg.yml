@@ -72,6 +72,8 @@ jobs:
   release:
     name: Publish release
     needs: build
+    # publish whatever built: GitHub sometimes has no Apple Silicon machine free (the Intel build runs there too, via Rosetta)
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -80,6 +82,7 @@ jobs:
       - name: Version
         run: |
           ls -la artifacts
+          test -n "$(ls artifacts/*.dmg 2>/dev/null)"
           echo "TAG=v$(python3 -c "import panbrew;print(panbrew.__version__)")" >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
