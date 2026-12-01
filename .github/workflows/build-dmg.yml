@@ -45,7 +45,8 @@ jobs:
         run: |
           rm -f ~/Library/Logs/PanBrew.log ~/Library/Logs/PanBrew.url
           open dist/PanBrew.app
-          sleep 20
+          for i in $(seq 1 60); do [ -s ~/Library/Logs/PanBrew.url ] && break; sleep 1; done
+          sleep 2
           cat ~/Library/Logs/PanBrew.log || true
           URL=$(cat ~/Library/Logs/PanBrew.url)
           echo "page: $URL"
